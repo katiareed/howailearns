@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How AI Learns — A Minecraft Adventure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --mc-green:#5B8731;
+  --mc-dark-green:#3B5323;
+  --mc-dirt:#8B6914;
+  --mc-dirt-dark:#6B4F12;
+  --mc-stone:#7F7F7F;
+  --mc-stone-light:#A0A0A0;
+  --mc-sky:#87CEEB;
+  --mc-night:#1A1A2E;
+  --mc-text:#3E3E3E;
+  --mc-gold:#FFD700;
+  --mc-red:#B02E26;
+  --mc-white:#F5F5DC;
+  --mc-obsidian:#1D1021;
+  --mc-diamond:#4AEDD9;
+  --mc-wood:#9C6926;
+  --mc-wood-dark:#6B4226;
+  --mc-border:#2C2C2C;
+  --mc-bg:#C6E6A3;
+  --mc-card:#FFF8E7;
+  --pixel:4px;
+}
+html{scroll-behavior:smooth;font-size:16px}
+body{
+  font-family:'VT323',monospace;
+  background:var(--mc-bg);
+  color:var(--mc-text);
+  line-height:1.6;
+  font-size:1.25rem;
+  overflow-x:hidden;
+}
+h1,h2,h3,h4{font-family:'Press Start 2P',monospace;line-height:1.4}
+img{max-width:100%;height:auto}
+a{color:var(--mc-dark-green);text-decoration:none}
+a:focus-visible,button:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--mc-diamond);
+  outline-offset:2px;
+}
+
+/* ===== MINECRAFT BLOCK BORDER UTIL ===== */
+.mc-border{
+  border:4px solid var(--mc-border);
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.25),
+    inset -2px -2px 0 rgba(0,0,0,0.25),
+    4px 4px 0 rgba(0,0,0,0.3);
+}
+
+/* ===== PIXEL BUTTON ===== */
+.mc-btn{
+  font-family:'Press Start 2P',monospace;
+  font-size:0.7rem;
+  padding:12px 24px;
+  background:var(--mc-stone-light);
+  color:var(--mc-text);
+  border:4px solid var(--mc-border);
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.4),
+    inset -2px -2px 0 rgba(0,0,0,0.3),
+    3px 3px 0 rgba(0,0,0,0.4);
+  cursor:pointer;
+  transition:transform 0.1s,box-shadow 0.1s;
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+.mc-btn:hover,.mc-btn:focus{
+  transform:translate(-1px,-1px);
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.4),
+    inset -2px -2px 0 rgba(0,0,0,0.3),
+    5px 5px 0 rgba(0,0,0,0.4);
+}
+.mc-btn:active{
+  transform:translate(2px,2px);
+  box-shadow:
+    inset 2px 2px 0 rgba(0,0,0,0.2),
+    inset -2px -2px 0 rgba(255,255,255,0.1),
+    1px 1px 0 rgba(0,0,0,0.4);
+}
+.mc-btn--green{background:var(--mc-green);color:#fff}
+.mc-btn--gold{background:var(--mc-gold);color:var(--mc-text)}
+.mc-btn--red{background:var(--mc-red);color:#fff}
+
+/* ===== STICKY HEADER / NAV ===== */
+header{
+  position:sticky;
+  top:0;
+  z-index:100;
+  background:var(--mc-dirt);
+  border-bottom:6px solid var(--mc-dirt-dark);
+  box-shadow:0 4px 0 rgba(0,0,0,0.3);
+}
+.nav-inner{
+  max-width:1100px;
+  margin:0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:8px 20px;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.nav-logo{
+  font-family:'Press Start 2P',monospace;
+  font-size:0.75rem;
+  color:var(--mc-gold);
+  text-shadow:2px 2px 0 rgba(0,0,0,0.5);
+  display:flex;align-items:center;gap:8px;
+}
+.nav-logo .pickaxe{font-size:1.4rem}
+nav ul{
+  list-style:none;
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+}
+nav a{
+  font-family:'Press Start 2P',monospace;
+  font-size:0.5rem;
+  color:var(--mc-white);
+  padding:8px 12px;
+  border:2px solid transparent;
+  transition:background 0.2s,border-color 0.2s;
+  display:block;
+}
+nav a:hover,nav a:focus{
+  background:var(--mc-dirt-dark);
+  border-color:var(--mc-gold);
+}
+.hamburger{
+  display:none;
+  background:none;
+  border:none;
+  font-size:1.8rem;
+  color:var(--mc-gold);
+  cursor:pointer;
+  padding:4px;
+}
+
+/* ===== HERO ===== */
+.hero{
+  background:linear-gradient(180deg,#78B9E2 0%,#A8D8F0 40%,var(--mc-green) 40%,var(--mc-dark-green) 100%);
+  text-align:center;
+  padding:60px 20px 80px;
+  position:relative;
+  overflow:hidden;
+  min-height:420px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.hero::after{
+  content:'';
+  position:absolute;
+  bottom:0;left:0;right:0;
+  height:40px;
+  background:repeating-linear-gradient(
+    90deg,
+    var(--mc-dirt) 0px,var(--mc-dirt) 40px,
+    var(--mc-dirt-dark) 40px,var(--mc-dirt-dark) 80px
+  );
+  border-top:4px solid var(--mc-dirt-dark);
+}
+.hero h1{
+  font-size:clamp(1rem,4vw,2rem);
+  color:#fff;
+  text-shadow:3px 3px 0 rgba(0,0,0,0.5);
+  margin-bottom:16px;
+  animation:heroFloat 3s ease-in-out infinite;
+}
+.hero-sub{
+  font-size:1.6rem;
+  color:var(--mc-white);
+  text-shadow:2px 2px 0 rgba(0,0,0,0.4);
+  max-width:600px;
+  margin:0 auto 24px;
+}
+.hero-blocks{
+  display:flex;
+  gap:12px;
+  justify-content:center;
+  flex-wrap:wrap;
+  margin-top:12px;
+}
+.hero-block{
+  width:48px;height:48px;
+  border:3px solid var(--mc-border);
+  box-shadow:inset 2px 2px 0 rgba(255,255,255,0.3),inset -2px -2px 0 rgba(0,0,0,0.3);
+  animation:blockBounce 2s ease-in-out infinite;
+}
+.hero-block:nth-child(1){background:var(--mc-green);animation-delay:0s}
+.hero-block:nth-child(2){background:var(--mc-diamond);animation-delay:0.3s}
+.hero-block:nth-child(3){background:var(--mc-gold);animation-delay:0.6s}
+.hero-block:nth-child(4){background:var(--mc-red);animation-delay:0.9s}
+.hero-block:nth-child(5){background:var(--mc-stone);animation-delay:1.2s}
+
+@keyframes heroFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-8px)}
+}
+@keyframes blockBounce{
+  0%,100%{transform:translateY(0) rotate(0)}
+  50%{transform:translateY(-12px) rotate(5deg)}
+}
+
+/* ===== CONTENT WRAPPER ===== */
+.container{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===== LEARNING OBJECTIVES BANNER ===== */
+.objectives-banner{
+  background:var(--mc-obsidian);
+  color:var(--mc-gold);
+  padding:32px 20px;
+  margin:0;
+}
+.objectives-banner h2{
+  font-size:0.9rem;
+  margin-bottom:16px;
+  color:var(--mc-gold);
+  text-shadow:2px 2px 0 rgba(0,0,0,0.5);
+  text-align:center;
+}
+.objectives-list{
+  max-width:900px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:12px;
+  list-style:none;
+}
+.objectives-list li{
+  background:rgba(255,255,255,0.08);
+  border:2px solid var(--mc-gold);
+  padding:12px 16px;
+  font-size:1.15rem;
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+}
+.objectives-list .obj-icon{
+  font-size:1.4rem;
+  flex-shrink:0;
+  line-height:1;
+}
+
+/* ===== SECTION STYLES ===== */
+.section{
+  padding:48px 20px;
+  opacity:0;
+  transform:translateY(30px);
+  transition:opacity 0.6s ease,transform 0.6s ease;
+}
+.section.visible{opacity:1;transform:translateY(0)}
+.section:nth-child(even){background:rgba(255,255,255,0.3)}
+
+.section-title{
+  font-size:clamp(0.75rem,2.5vw,1.1rem);
+  color:var(--mc-dark-green);
+  text-align:center;
+  margin-bottom:8px;
+  text-shadow:2px 2px 0 rgba(0,0,0,0.1);
+}
+.section-subtitle{
+  text-align:center;
+  font-size:1.3rem;
+  color:var(--mc-stone);
+  margin-bottom:32px;
+}
+
+/* ===== CARDS GRID ===== */
+.card-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:20px;
+  max-width:1000px;
+  margin:0 auto;
+}
+.card{
+  background:var(--mc-card);
+  border:4px solid var(--mc-border);
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.5),
+    inset -2px -2px 0 rgba(0,0,0,0.15),
+    4px 4px 0 rgba(0,0,0,0.25);
+  padding:24px;
+  transition:transform 0.2s;
+}
+.card:hover{transform:translateY(-4px)}
+.card-icon{font-size:2.5rem;margin-bottom:12px;display:block}
+.card h3{
+  font-family:'Press Start 2P',monospace;
+  font-size:0.65rem;
+  margin-bottom:10px;
+  color:var(--mc-dark-green);
+}
+.card p{font-size:1.15rem}
+
+/* ===== TABS ===== */
+.tabs{max-width:900px;margin:0 auto}
+.tab-buttons{
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+  margin-bottom:0;
+}
+.tab-btn{
+  font-family:'Press Start 2P',monospace;
+  font-size:0.55rem;
+  padding:12px 16px;
+  background:var(--mc-stone);
+  color:#fff;
+  border:3px solid var(--mc-border);
+  border-bottom:none;
+  cursor:pointer;
+  transition:background 0.2s;
+  position:relative;
+  bottom:-3px;
+}
+.tab-btn[aria-selected="true"]{
+  background:var(--mc-card);
+  color:var(--mc-text);
+  border-bottom:3px solid var(--mc-card);
+  z-index:2;
+}
+.tab-btn:hover:not([aria-selected="true"]){background:var(--mc-stone-light)}
+.tab-panel{
+  background:var(--mc-card);
+  border:3px solid var(--mc-border);
+  padding:28px;
+  box-shadow:4px 4px 0 rgba(0,0,0,0.2);
+  display:none;
+  animation:fadeTab 0.3s ease;
+}
+.tab-panel.active{display:block}
+@keyframes fadeTab{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== ACCORDIONS ===== */
+.accordion{max-width:900px;margin:0 auto}
+.accordion-item{
+  margin-bottom:8px;
+  border:3px solid var(--mc-border);
+  background:var(--mc-card);
+  box-shadow:3px 3px 0 rgba(0,0,0,0.2);
+}
+.accordion-btn{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:16px 20px;
+  background:var(--mc-wood);
+  color:#fff;
+  font-family:'Press Start 2P',monospace;
+  font-size:0.6rem;
+  border:none;
+  cursor:pointer;
+  text-align:left;
+  gap:12px;
+  transition:background 0.2s;
+}
+.accordion-btn:hover{background:var(--mc-wood-dark)}
+.accordion-btn .arrow{
+  transition:transform 0.3s;
+  font-size:1rem;
+  flex-shrink:0;
+}
+.accordion-btn[aria-expanded="true"] .arrow{transform:rotate(180deg)}
+.accordion-panel{
+  max-height:0;
+  overflow:hidden;
+  transition:max-height 0.4s ease,padding 0.4s ease;
+  padding:0 20px;
+}
+.accordion-panel.open{
+  max-height:600px;
+  padding:20px;
+}
+.accordion-panel p{font-size:1.15rem;margin-bottom:10px}
+
+/* ===== VIDEO AREA ===== */
+.video-area{
+  max-width:800px;
+  margin:0 auto;
+  text-align:center;
+}
+.video-wrapper{
+  position:relative;
+  padding-bottom:56.25%;
+  height:0;
+  overflow:hidden;
+  border:4px solid var(--mc-border);
+  box-shadow:4px 4px 0 rgba(0,0,0,0.3);
+  background:var(--mc-obsidian);
+}
+.video-wrapper iframe{
+  position:absolute;
+  top:0;left:0;
+  width:100%;height:100%;
+  border:none;
+}
+.video-placeholder{
+  position:absolute;
+  top:0;left:0;
+  width:100%;height:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  color:var(--mc-white);
+  gap:12px;
+  cursor:pointer;
+  transition:background 0.3s;
+}
+.video-placeholder:hover{background:rgba(255,255,255,0.05)}
+.play-icon{font-size:4rem}
+
+/* ===== QUIZ ===== */
+.quiz{
+  max-width:800px;
+  margin:0 auto;
+  background:var(--mc-card);
+  border:4px solid var(--mc-border);
+  box-shadow:4px 4px 0 rgba(0,0,0,0.25);
+  padding:32px;
+}
+.quiz h3{
+  font-family:'Press Start 2P',monospace;
+  font-size:0.7rem;
+  margin-bottom:8px;
+  color:var(--mc-dark-green);
+}
+.quiz-progress{
+  font-size:1rem;
+  color:var(--mc-stone);
+  margin-bottom:20px;
+}
+.quiz-question{
+  font-size:1.3rem;
+  margin-bottom:20px;
+  min-height:50px;
+}
+.quiz-options{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin-bottom:20px;
+}
+.quiz-option{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:14px 18px;
+  background:rgba(0,0,0,0.04);
+  border:3px solid var(--mc-border);
+  cursor:pointer;
+  font-size:1.15rem;
+  transition:background 0.2s,border-color 0.2s;
+  font-family:'VT323',monospace;
+}
+.quiz-option:hover{background:rgba(91,135,49,0.1);border-color:var(--mc-green)}
+.quiz-option.correct{background:#C6F6C6;border-color:var(--mc-green)}
+.quiz-option.incorrect{background:#F6C6C6;border-color:var(--mc-red)}
+.quiz-option.disabled{pointer-events:none;opacity:0.7}
+.quiz-option input{display:none}
+.quiz-radio{
+  width:20px;height:20px;
+  border:3px solid var(--mc-border);
+  background:var(--mc-white);
+  flex-shrink:0;
+}
+.quiz-option.correct .quiz-radio{background:var(--mc-green)}
+.quiz-option.incorrect .quiz-radio{background:var(--mc-red)}
+.quiz-feedback{
+  padding:14px;
+  margin-bottom:16px;
+  font-size:1.15rem;
+  border:3px solid;
+  display:none;
+}
+.quiz-feedback.show{display:block}
+.quiz-feedback.correct-fb{border-color:var(--mc-green);background:#E8F5E9;color:#2E7D32}
+.quiz-feedback.incorrect-fb{border-color:var(--mc-red);background:#FFEBEE;color:#C62828}
+.quiz-nav{display:flex;gap:12px;flex-wrap:wrap}
+.quiz-score{
+  text-align:center;
+  padding:32px;
+  display:none;
+}
+.quiz-score h3{font-size:1rem;margin-bottom:12px;color:var(--mc-gold)}
+.quiz-score p{font-size:1.6rem}
+
+/* ===== GLOSSARY ===== */
+.glossary-term{
+  text-decoration:underline;
+  text-decoration-style:dotted;
+  text-decoration-color:var(--mc-green);
+  cursor:help;
+  position:relative;
+  font-weight:bold;
+  color:var(--mc-dark-green);
+}
+.glossary-popup{
+  position:absolute;
+  bottom:calc(100% + 10px);
+  left:50%;
+  transform:translateX(-50%);
+  background:var(--mc-obsidian);
+  color:var(--mc-white);
+  padding:14px 18px;
+  border:3px solid var(--mc-gold);
+  box-shadow:4px 4px 0 rgba(0,0,0,0.4);
+  font-size:1rem;
+  width:260px;
+  z-index:50;
+  display:none;
+  font-family:'VT323',monospace;
+  text-align:left;
+  font-weight:normal;
+}
+.glossary-popup::after{
+  content:'';
+  position:absolute;
+  top:100%;left:50%;
+  transform:translateX(-50%);
+  border:8px solid transparent;
+  border-top-color:var(--mc-gold);
+}
+.glossary-term:hover .glossary-popup,
+.glossary-term:focus .glossary-popup{display:block}
+
+/* ===== REFLECTION ===== */
+.reflection-box{
+  max-width:800px;
+  margin:0 auto;
+  background:linear-gradient(135deg,#2C1654,#1D1021);
+  border:4px solid var(--mc-border);
+  box-shadow:4px 4px 0 rgba(0,0,0,0.3);
+  padding:32px;
+  color:var(--mc-white);
+}
+.reflection-box h3{
+  font-family:'Press Start 2P',monospace;
+  font-size:0.7rem;
+  color:var(--mc-diamond);
+  margin-bottom:16px;
+}
+.reflection-prompt{
+  font-size:1.25rem;
+  margin-bottom:12px;
+  padding-left:20px;
+  border-left:4px solid var(--mc-diamond);
+}
+
+/* ===== PDF UPLOAD AREA ===== */
+.upload-section{
+  max-width:800px;
+  margin:20px auto 0;
+  padding:32px;
+  background:var(--mc-card);
+  border:4px solid var(--mc-border);
+  box-shadow:4px 4px 0 rgba(0,0,0,0.25);
+  text-align:center;
+}
+.upload-section h3{
+  font-family:'Press Start 2P',monospace;
+  font-size:0.7rem;
+  color:var(--mc-dark-green);
+  margin-bottom:12px;
+}
+.upload-section p{margin-bottom:16px;font-size:1.15rem}
+.upload-zone{
+  border:4px dashed var(--mc-stone);
+  padding:40px 20px;
+  margin-bottom:16px;
+  cursor:pointer;
+  transition:border-color 0.3s,background 0.3s;
+}
+.upload-zone:hover,.upload-zone.dragover{
+  border-color:var(--mc-green);
+  background:rgba(91,135,49,0.08);
+}
+.upload-zone .upload-icon{font-size:3rem;display:block;margin-bottom:8px}
+.upload-zone input[type="file"]{display:none}
+.upload-status{font-size:1rem;color:var(--mc-green);min-height:24px}
+
+/* ===== PDF DOWNLOAD ===== */
+.pdf-download{
+  text-align:center;
+  padding:32px 20px;
+  background:var(--mc-dirt);
+}
+.pdf-download p{
+  color:var(--mc-white);
+  margin-bottom:16px;
+  font-size:1.15rem;
+}
+
+/* ===== FOOTER ===== */
+footer{
+  background:var(--mc-obsidian);
+  color:var(--mc-stone-light);
+  text-align:center;
+  padding:32px 20px;
+  border-top:6px solid var(--mc-dirt-dark);
+}
+footer .footer-title{
+  font-family:'Press Start 2P',monospace;
+  font-size:0.6rem;
+  color:var(--mc-gold);
+  margin-bottom:12px;
+}
+footer p{font-size:1rem;margin-bottom:6px}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:768px){
+  .hamburger{display:block}
+  nav ul{
+    display:none;
+    width:100%;
+    flex-direction:column;
+    background:var(--mc-dirt-dark);
+    padding:8px 0;
+  }
+  nav ul.open{display:flex}
+  nav a{padding:12px 20px;font-size:0.5rem}
+  .hero{padding:40px 16px 70px}
+  .card-grid{grid-template-columns:1fr}
+  .tab-btn{font-size:0.45rem;padding:10px 10px}
+  .objectives-list{grid-template-columns:1fr}
+  .quiz{padding:20px}
+}
+
+/* ===== PRINT / PDF ===== */
+@media print{
+  header{position:static}
+  .section{opacity:1!important;transform:none!important}
+  .mc-btn,.hamburger,.pdf-download,.upload-section{display:none}
+  .accordion-panel{max-height:none!important;padding:16px 20px!important}
+  .tab-panel{display:block!important}
+}
+
+/* ===== SCREEN READER ONLY ===== */
+.sr-only{
+  position:absolute;width:1px;height:1px;
+  padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);border:0;
+}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER / NAV ===== -->
+<header role="banner">
+  <div class="nav-inner">
+    <div class="nav-logo">
+      <span class="pickaxe" aria-hidden="true">&#9935;</span>
+      How AI Learns
+    </div>
+    <button class="hamburger" aria-label="Open navigation menu" aria-expanded="false" id="menuToggle">&#9776;</button>
+    <nav aria-label="Main navigation">
+      <ul id="navMenu" role="list">
+        <li><a href="#training-data">Training Data</a></li>
+        <li><a href="#patterns">Patterns</a></li>
+        <li><a href="#learn-vs-memorise">Learn vs Memorise</a></li>
+        <li><a href="#millions">Millions of Examples</a></li>
+        <li><a href="#wrong-data">Wrong Data</a></li>
+        <li><a href="#humans-check">Humans Check</a></li>
+        <li><a href="#stages">Stages</a></li>
+        <li><a href="#quiz-section">Quiz</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<!-- ===== HERO ===== -->
+<section class="hero" aria-labelledby="hero-heading">
+  <h1 id="hero-heading">How AI Learns</h1>
+  <p class="hero-sub">Join us on a Minecraft adventure to discover how computers learn from examples &mdash; just like you do!</p>
+  <div class="hero-blocks" aria-hidden="true">
+    <div class="hero-block"></div>
+    <div class="hero-block"></div>
+    <div class="hero-block"></div>
+    <div class="hero-block"></div>
+    <div class="hero-block"></div>
+  </div>
+  <div style="margin-top:28px">
+    <a href="#training-data" class="mc-btn mc-btn--green">Start the Adventure &#9660;</a>
+  </div>
+</section>
+
+<!-- ===== LEARNING OBJECTIVES ===== -->
+<section class="objectives-banner" aria-labelledby="obj-heading">
+  <h2 id="obj-heading">&#127942; Learning Objectives</h2>
+  <ul class="objectives-list" role="list">
+    <li><span class="obj-icon" aria-hidden="true">&#128218;</span> Explain what training data is and why AI needs it</li>
+    <li><span class="obj-icon" aria-hidden="true">&#128270;</span> Describe how AI finds patterns in examples</li>
+    <li><span class="obj-icon" aria-hidden="true">&#129504;</span> Compare learning and memorising</li>
+    <li><span class="obj-icon" aria-hidden="true">&#128202;</span> Understand how AI reads millions of examples quickly</li>
+    <li><span class="obj-icon" aria-hidden="true">&#9888;&#65039;</span> Identify what happens when AI gets wrong examples</li>
+    <li><span class="obj-icon" aria-hidden="true">&#128101;</span> Explain how humans check and guide AI</li>
+  </ul>
+</section>
+
+<!-- ===== SECTION 1: TRAINING DATA ===== -->
+<section id="training-data" class="section" aria-labelledby="s1-heading">
+  <div class="container">
+    <h2 class="section-title" id="s1-heading">&#128230; What is Training Data?</h2>
+    <p class="section-subtitle">The building blocks AI uses to learn</p>
+
+    <div class="card-grid">
+      <div class="card mc-border">
+        <span class="card-icon" aria-hidden="true">&#127794;</span>
+        <h3>Think of It Like This</h3>
+        <p>Imagine you want to teach a friend what a <span class="glossary-term" tabindex="0" aria-describedby="gl-tree">tree<span class="glossary-popup" role="tooltip" id="gl-tree">Training Data: The collection of examples (like pictures, text, or numbers) that we give to an AI so it can learn.</span></span> looks like. You would show them lots of pictures of trees &mdash; big ones, small ones, green ones, and brown ones. That collection of pictures is like <strong>training data</strong>!</p>
+      </div>
+      <div class="card mc-border">
+        <span class="card-icon" aria-hidden="true">&#128196;</span>
+        <h3>What Counts As Data?</h3>
+        <p>Training data can be pictures, sentences, sounds, numbers &mdash; almost anything! To teach AI to recognise cats, you show it thousands of cat photos. To teach it language, you give it millions of sentences.</p>
+      </div>
+      <div class="card mc-border">
+        <span class="card-icon" aria-hidden="true">&#9935;</span>
+        <h3>Minecraft Example</h3>
+        <p>Imagine teaching an AI to tell the difference between a Creeper and a Zombie. You would give it hundreds of screenshots of each mob. The more examples, the better it gets!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 2: PATTERNS ===== -->
+<section id="patterns" class="section" aria-labelledby="s2-heading">
+  <div class="container">
+    <h2 class="section-title" id="s2-heading">&#128270; What Are Patterns?</h2>
+    <p class="section-subtitle">How AI figures things out from examples</p>
+
+    <div class="tabs" role="tablist" aria-label="Pattern examples">
+      <div class="tab-buttons">
+        <button class="tab-btn" role="tab" aria-selected="true" aria-controls="tab-colours" id="btn-colours">Colours</button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-shapes" id="btn-shapes">Shapes</button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-words" id="btn-words">Words</button>
+      </div>
+
+      <div class="tab-panel active" role="tabpanel" id="tab-colours" aria-labelledby="btn-colours">
+        <h3 style="font-family:'Press Start 2P';font-size:0.65rem;margin-bottom:12px;color:var(--mc-dark-green)">Colour Patterns</h3>
+        <p>If you show AI lots of pictures of the sky, it notices a <span class="glossary-term" tabindex="0" aria-describedby="gl-pattern">pattern<span class="glossary-popup" role="tooltip" id="gl-pattern">Pattern: Something that repeats or is similar across many examples. AI looks for these to make predictions.</span></span>: the sky is usually blue! It doesn't know <em>why</em> the sky is blue &mdash; it just spots that "blue" keeps showing up in sky pictures.</p>
+        <p style="margin-top:10px">In Minecraft, an AI might notice that grass blocks are always green on top and brown on the sides. That's a pattern!</p>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="tab-shapes" aria-labelledby="btn-shapes">
+        <h3 style="font-family:'Press Start 2P';font-size:0.65rem;margin-bottom:12px;color:var(--mc-dark-green)">Shape Patterns</h3>
+        <p>Show AI many pictures of cats, and it spots patterns in shapes: pointy ears, whiskers, a tail. It learns that these shapes together usually mean "cat."</p>
+        <p style="margin-top:10px">A Minecraft AI might learn that Creepers are tall, thin, and green rectangles &mdash; while Pigs are shorter and pink.</p>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="tab-words" aria-labelledby="btn-words">
+        <h3 style="font-family:'Press Start 2P';font-size:0.65rem;margin-bottom:12px;color:var(--mc-dark-green)">Word Patterns</h3>
+        <p>When AI reads millions of sentences, it notices that some words go together. "Thank" is often followed by "you." "Good" often comes before "morning."</p>
+        <p style="margin-top:10px">It's like how in Minecraft, you know diamonds are usually found deep underground &mdash; you spotted that pattern from experience!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 3: LEARNING VS MEMORISING ===== -->
+<section id="learn-vs-memorise" class="section" aria-labelledby="s3-heading">
+  <div class="container">
+    <h2 class="section-title" id="s3-heading">&#129504; Learning vs Memorising</h2>
+    <p class="section-subtitle">They're not the same thing!</p>
+
+    <div class="card-grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="card mc-border" style="border-color:var(--mc-green)">
+        <span class="card-icon" aria-hidden="true">&#9989;</span>
+        <h3>Learning (Good!)</h3>
+        <p><strong>Learning</strong> means understanding the <em>rules</em> behind things. If you learn what makes something a dog &mdash; four legs, fur, a tail &mdash; you can recognise a dog you've <strong>never seen before</strong>.</p>
+        <p style="margin-top:10px">A well-trained AI can look at a brand new picture and say, "That's a dog!" even if it has never seen that exact picture.</p>
+      </div>
+      <div class="card mc-border" style="border-color:var(--mc-red)">
+        <span class="card-icon" aria-hidden="true">&#10060;</span>
+        <h3>Memorising (Not Great!)</h3>
+        <p><strong>Memorising</strong> means remembering exact examples without understanding them. It's like memorising answers to a test without understanding the topic.</p>
+        <p style="margin-top:10px">An AI that memorises would only recognise the exact dog photos it has seen before. Show it a new dog, and it gets confused!</p>
+      </div>
+    </div>
+
+    <div class="reflection-box" style="margin-top:32px">
+      <h3>&#128161; Think About It</h3>
+      <p class="reflection-prompt">Have you ever memorised something for a test but then couldn't use that knowledge in real life? How is that different from truly understanding a concept?</p>
+      <p class="reflection-prompt">In Minecraft, if you memorise that diamonds are at Y-level 11, that's useful &mdash; but understanding <em>why</em> ores spawn where they do helps you find other ores too!</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 4: MILLIONS OF EXAMPLES ===== -->
+<section id="millions" class="section" aria-labelledby="s4-heading">
+  <div class="container">
+    <h2 class="section-title" id="s4-heading">&#128202; How AI Reads Millions of Examples</h2>
+    <p class="section-subtitle">Speed and scale that humans can't match</p>
+
+    <div class="accordion">
+      <div class="accordion-item">
+        <button class="accordion-btn" aria-expanded="false" aria-controls="acc1">
+          <span>&#9889; Super Speed Reading</span>
+          <span class="arrow" aria-hidden="true">&#9660;</span>
+        </button>
+        <div class="accordion-panel" id="acc1" role="region">
+          <p>Computers can look at thousands of pictures <strong>every second</strong>. While it might take you an hour to look at 100 photos, a computer can look at 100,000 in the same time!</p>
+          <p>Think of it like an enchanted book in Minecraft &mdash; it gives you powers that let you do things much faster than normal.</p>
+        </div>
+      </div>
+
+      <div class="accordion-item">
+        <button class="accordion-btn" aria-expanded="false" aria-controls="acc2">
+          <span>&#128187; Powerful Computers (GPUs)</span>
+          <span class="arrow" aria-hidden="true">&#9660;</span>
+        </button>
+        <div class="accordion-panel" id="acc2" role="region">
+          <p>AI uses special computer chips called <span class="glossary-term" tabindex="0" aria-describedby="gl-gpu">GPUs<span class="glossary-popup" role="tooltip" id="gl-gpu">GPU (Graphics Processing Unit): A special computer chip that can do thousands of calculations at the same time, making AI training much faster.</span></span> that can do thousands of maths problems at the same time. It's like having thousands of players all mining at once!</p>
+        </div>
+      </div>
+
+      <div class="accordion-item">
+        <button class="accordion-btn" aria-expanded="false" aria-controls="acc3">
+          <span>&#128257; Learning in Rounds (Epochs)</span>
+          <span class="arrow" aria-hidden="true">&#9660;</span>
+        </button>
+        <div class="accordion-panel" id="acc3" role="region">
+          <p>AI doesn't just look at data once. It goes through the same examples many times, getting a little better each round. Each pass through the data is called an <span class="glossary-term" tabindex="0" aria-describedby="gl-epoch">epoch<span class="glossary-popup" role="tooltip" id="gl-epoch">Epoch: One complete pass through the entire set of training data. AI usually needs many epochs to learn well.</span></span>.</p>
+          <p>It's like replaying a Minecraft level &mdash; each time you play, you get better and find things you missed before!</p>
+        </div>
+      </div>
+
+      <div class="accordion-item">
+        <button class="accordion-btn" aria-expanded="false" aria-controls="acc4">
+          <span>&#128290; Maths Behind the Scenes</span>
+          <span class="arrow" aria-hidden="true">&#9660;</span>
+        </button>
+        <div class="accordion-panel" id="acc4" role="region">
+          <p>Every time AI looks at an example, it does maths to adjust tiny numbers inside itself (called <span class="glossary-term" tabindex="0" aria-describedby="gl-weights">weights<span class="glossary-popup" role="tooltip" id="gl-weights">Weights: Tiny numbers inside an AI that get adjusted during training. They help the AI make better predictions over time.</span></span>). Over millions of examples, these numbers slowly get better and better until the AI can make good predictions.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 5: WRONG DATA ===== -->
+<section id="wrong-data" class="section" aria-labelledby="s5-heading">
+  <div class="container">
+    <h2 class="section-title" id="s5-heading">&#9888;&#65039; What If AI Gets Wrong Examples?</h2>
+    <p class="section-subtitle">Bad data in = bad results out</p>
+
+    <div class="card-grid">
+      <div class="card mc-border" style="border-left:6px solid var(--mc-red)">
+        <span class="card-icon" aria-hidden="true">&#128163;</span>
+        <h3>Garbage In, Garbage Out</h3>
+        <p>If you teach AI with wrong or unfair examples, it will learn wrong or unfair things. If all your "cat" photos are actually dogs, the AI will think dogs are cats!</p>
+      </div>
+      <div class="card mc-border" style="border-left:6px solid var(--mc-gold)">
+        <span class="card-icon" aria-hidden="true">&#9878;&#65039;</span>
+        <h3>Bias in Data</h3>
+        <p><span class="glossary-term" tabindex="0" aria-describedby="gl-bias">Bias<span class="glossary-popup" role="tooltip" id="gl-bias">Bias: When AI unfairly favours certain results because the training data wasn't balanced or representative.</span></span> happens when the training data doesn't represent everyone fairly. If an AI only sees photos of one type of person, it won't work well for everyone else.</p>
+      </div>
+      <div class="card mc-border" style="border-left:6px solid var(--mc-diamond)">
+        <span class="card-icon" aria-hidden="true">&#128736;&#65039;</span>
+        <h3>Fixing Bad Data</h3>
+        <p>Scientists carefully check training data to remove mistakes and make sure it includes lots of different examples. It's like double-checking your Minecraft build plan before you start placing blocks!</p>
+      </div>
+    </div>
+
+    <div class="reflection-box" style="margin-top:32px">
+      <h3>&#128161; Think About It</h3>
+      <p class="reflection-prompt">If someone only showed you pictures of golden retrievers and said "these are dogs," would you recognise a chihuahua as a dog? Why is variety in training data so important?</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 6: HOW HUMANS CHECK AI ===== -->
+<section id="humans-check" class="section" aria-labelledby="s6-heading">
+  <div class="container">
+    <h2 class="section-title" id="s6-heading">&#128101; How Humans Check AI</h2>
+    <p class="section-subtitle">AI needs human guidance every step of the way</p>
+
+    <div class="tabs" role="tablist" aria-label="How humans check AI">
+      <div class="tab-buttons">
+        <button class="tab-btn" role="tab" aria-selected="true" aria-controls="tab-test" id="btn-test">Testing</button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-feedback" id="btn-feedback">Feedback</button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-rules" id="btn-rules">Rules</button>
+      </div>
+
+      <div class="tab-panel active" role="tabpanel" id="tab-test" aria-labelledby="btn-test">
+        <h3 style="font-family:'Press Start 2P';font-size:0.65rem;margin-bottom:12px;color:var(--mc-dark-green)">Testing the AI</h3>
+        <p>After training, humans show the AI <strong>new examples</strong> it has never seen before. If the AI gets most of them right, great! If not, it needs more training.</p>
+        <p style="margin-top:10px">It's like a teacher giving you a test with new questions &mdash; not the same ones you practised with.</p>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="tab-feedback" aria-labelledby="btn-feedback">
+        <h3 style="font-family:'Press Start 2P';font-size:0.65rem;margin-bottom:12px;color:var(--mc-dark-green)">Human Feedback</h3>
+        <p>Real people look at what the AI produces and say "yes, that's good" or "no, that's wrong." This feedback helps the AI improve. It's called <span class="glossary-term" tabindex="0" aria-describedby="gl-rlhf">RLHF<span class="glossary-popup" role="tooltip" id="gl-rlhf">RLHF (Reinforcement Learning from Human Feedback): A method where humans rate AI outputs to help the AI learn what good answers look like.</span></span> &mdash; Reinforcement Learning from Human Feedback.</p>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="tab-rules" aria-labelledby="btn-rules">
+        <h3 style="font-family:'Press Start 2P';font-size:0.65rem;margin-bottom:12px;color:var(--mc-dark-green)">Safety Rules</h3>
+        <p>Humans also set rules for AI &mdash; things it should and shouldn't do. These <strong>guardrails</strong> keep AI safe and helpful, just like rules in a Minecraft server keep the game fair for everyone.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 7: AI LEARNING STAGES ===== -->
+<section id="stages" class="section" aria-labelledby="s7-heading">
+  <div class="container">
+    <h2 class="section-title" id="s7-heading">&#127968; The AI Learning Stages</h2>
+    <p class="section-subtitle">From beginner to expert, step by step</p>
+
+    <div class="card-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <div class="card mc-border" style="text-align:center;border-top:6px solid var(--mc-wood)">
+        <span class="card-icon" aria-hidden="true">&#128230;</span>
+        <h3>Stage 1: Collect</h3>
+        <p>Gather lots of examples (training data) for the AI to learn from.</p>
+      </div>
+      <div class="card mc-border" style="text-align:center;border-top:6px solid var(--mc-green)">
+        <span class="card-icon" aria-hidden="true">&#128218;</span>
+        <h3>Stage 2: Train</h3>
+        <p>Show the AI all the examples so it can find patterns and adjust its weights.</p>
+      </div>
+      <div class="card mc-border" style="text-align:center;border-top:6px solid var(--mc-diamond)">
+        <span class="card-icon" aria-hidden="true">&#129504;</span>
+        <h3>Stage 3: Test</h3>
+        <p>Check the AI with new examples it hasn't seen to make sure it really learned.</p>
+      </div>
+      <div class="card mc-border" style="text-align:center;border-top:6px solid var(--mc-gold)">
+        <span class="card-icon" aria-hidden="true">&#128295;</span>
+        <h3>Stage 4: Improve</h3>
+        <p>Use human feedback and more data to fix mistakes and make the AI better.</p>
+      </div>
+      <div class="card mc-border" style="text-align:center;border-top:6px solid #9B59B6">
+        <span class="card-icon" aria-hidden="true">&#127775;</span>
+        <h3>Stage 5: Deploy</h3>
+        <p>Release the AI into the real world where people can use it &mdash; but keep monitoring!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== VIDEO SECTION ===== -->
+<section id="video" class="section" aria-labelledby="vid-heading">
+  <div class="container">
+    <h2 class="section-title" id="vid-heading">&#127916; Watch &amp; Learn</h2>
+    <p class="section-subtitle">A quick video about how AI learns</p>
+    <div class="video-area">
+      <div class="video-wrapper">
+        <iframe src="https://www.youtube.com/embed/d31fG5r-FGY" title="How AI Learns" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+      </div>
+      <p style="margin-top:12px;font-size:1rem;color:var(--mc-stone)">Video: "How AI Learns" (YouTube)</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== QUIZ ===== -->
+<section id="quiz-section" class="section" aria-labelledby="quiz-heading">
+  <div class="container">
+    <h2 class="section-title" id="quiz-heading">&#127919; Self-Check Quiz</h2>
+    <p class="section-subtitle">Test what you've learned!</p>
+
+    <div class="quiz" id="quizContainer" role="form" aria-label="Self-check quiz">
+      <h3 id="quizTitle">Question <span id="qNum">1</span> of <span id="qTotal">6</span></h3>
+      <div class="quiz-progress" aria-live="polite" id="quizProgress"></div>
+      <p class="quiz-question" id="quizQuestion"></p>
+      <div class="quiz-options" id="quizOptions" role="radiogroup" aria-labelledby="quizTitle"></div>
+      <div class="quiz-feedback" id="quizFeedback" aria-live="polite"></div>
+      <div class="quiz-nav">
+        <button class="mc-btn mc-btn--green" id="nextBtn" disabled>Next Question &#9654;</button>
+      </div>
+      <div class="quiz-score" id="quizScore">
+        <h3>Quest Complete!</h3>
+        <p id="scoreText"></p>
+        <button class="mc-btn mc-btn--gold" id="retryBtn" style="margin-top:16px">Try Again &#128260;</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== REFLECTION ===== -->
+<section id="reflection" class="section" aria-labelledby="ref-heading">
+  <div class="container">
+    <h2 class="section-title" id="ref-heading" style="color:var(--mc-diamond)">&#128302; Final Reflections</h2>
+    <p class="section-subtitle" style="color:var(--mc-stone-light)">Think deeply about what you've learned</p>
+
+    <div class="reflection-box">
+      <h3>&#128161; Reflection Prompts</h3>
+      <p class="reflection-prompt">How is the way AI learns similar to the way you learn in school? How is it different?</p>
+      <p class="reflection-prompt">Why do you think it's important for humans to stay involved in checking AI, even after it has been trained?</p>
+      <p class="reflection-prompt">Can you think of a real-world example where AI getting wrong training data could cause a problem?</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ===== PDF DOWNLOAD ===== -->
+<div class="pdf-download" id="pdfSection">
+  <p>Save this lesson as a PDF to review later!</p>
+  <button class="mc-btn mc-btn--gold" id="downloadPdf" aria-label="Download this page as a PDF file">
+    &#128196; Download as PDF
+  </button>
+</div>
+
+<!-- ===== FOOTER ===== -->
+<footer role="contentinfo">
+  <p class="footer-title">How AI Learns &mdash; A Minecraft-Themed Lesson</p>
+  <p>Created for Grades 6&ndash;12 &bull; AI Literacy Resource</p>
+  <p style="margin-top:8px;font-size:0.9rem;color:var(--mc-stone)">&copy; 2026 AI Literacy Project. For educational use. Minecraft is a trademark of Mojang Studios.</p>
+</footer>
+
+<script>
+/* ===== MOBILE MENU ===== */
+(function(){
+  const toggle=document.getElementById('menuToggle');
+  const menu=document.getElementById('navMenu');
+  toggle.addEventListener('click',function(){
+    const open=menu.classList.toggle('open');
+    toggle.setAttribute('aria-expanded',open);
+  });
+  menu.querySelectorAll('a').forEach(function(a){
+    a.addEventListener('click',function(){
+      menu.classList.remove('open');
+      toggle.setAttribute('aria-expanded','false');
+    });
+  });
+})();
+
+/* ===== TABS ===== */
+document.querySelectorAll('[role="tablist"]').forEach(function(tablist){
+  const btns=tablist.querySelectorAll('[role="tab"]');
+  btns.forEach(function(btn){
+    btn.addEventListener('click',function(){
+      btns.forEach(function(b){
+        b.setAttribute('aria-selected','false');
+        document.getElementById(b.getAttribute('aria-controls')).classList.remove('active');
+      });
+      btn.setAttribute('aria-selected','true');
+      document.getElementById(btn.getAttribute('aria-controls')).classList.add('active');
+    });
+    btn.addEventListener('keydown',function(e){
+      var idx=Array.from(btns).indexOf(btn);
+      if(e.key==='ArrowRight'){e.preventDefault();btns[(idx+1)%btns.length].focus();btns[(idx+1)%btns.length].click();}
+      if(e.key==='ArrowLeft'){e.preventDefault();btns[(idx-1+btns.length)%btns.length].focus();btns[(idx-1+btns.length)%btns.length].click();}
+    });
+  });
+});
+
+/* ===== ACCORDIONS ===== */
+document.querySelectorAll('.accordion-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var expanded=btn.getAttribute('aria-expanded')==='true';
+    btn.setAttribute('aria-expanded',!expanded);
+    var panel=document.getElementById(btn.getAttribute('aria-controls'));
+    panel.classList.toggle('open');
+  });
+});
+
+/* ===== SCROLL ANIMATIONS ===== */
+(function(){
+  var sections=document.querySelectorAll('.section');
+  var observer=new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      if(entry.isIntersecting){
+        entry.target.classList.add('visible');
+      }
+    });
+  },{threshold:0.1,rootMargin:'0px 0px -40px 0px'});
+  sections.forEach(function(s){observer.observe(s)});
+})();
+
+
+/* ===== QUIZ ===== */
+(function(){
+  var questions=[
+    {q:"What is training data?",
+     opts:["A type of computer virus","Examples that AI uses to learn","A programming language","A video game"],
+     ans:1,
+     fb:"Training data is the collection of examples (pictures, text, numbers, etc.) that we give to an AI so it can learn patterns."},
+    {q:"What does AI look for in training data?",
+     opts:["Passwords","Patterns","Bugs","Diamonds"],
+     ans:1,
+     fb:"AI looks for patterns — things that repeat or are similar across many examples — to make predictions."},
+    {q:"What's the difference between learning and memorising for AI?",
+     opts:["There is no difference","Learning means it can handle new examples; memorising means it only knows exact ones it saw","Memorising is better than learning","Learning is slower so it's worse"],
+     ans:1,
+     fb:"Learning means the AI understands rules and can handle new situations. Memorising means it only recognises exact examples it was trained on."},
+    {q:"What helps AI process millions of examples quickly?",
+     opts:["Magic","Special chips called GPUs","A really long extension cord","Asking politely"],
+     ans:1,
+     fb:"GPUs (Graphics Processing Units) can do thousands of calculations at the same time, making AI training much faster."},
+    {q:"What happens if AI is trained on wrong or biased data?",
+     opts:["Nothing, AI always gets it right","It learns wrong or unfair things","It becomes smarter","It turns off"],
+     ans:1,
+     fb:"Bad data leads to bad results — this is called 'garbage in, garbage out.' Biased data can make AI unfair."},
+    {q:"How do humans help check AI after training?",
+     opts:["They don't — AI checks itself","They test it with new examples and give feedback","They just hope for the best","They restart the computer"],
+     ans:1,
+     fb:"Humans test AI with new examples, give feedback on its outputs (RLHF), and set safety rules to keep it helpful."}
+  ];
+  var current=0,score=0,answered=false;
+  var qEl=document.getElementById('quizQuestion');
+  var optsEl=document.getElementById('quizOptions');
+  var fbEl=document.getElementById('quizFeedback');
+  var nextBtn=document.getElementById('nextBtn');
+  var qNum=document.getElementById('qNum');
+  var qTotal=document.getElementById('qTotal');
+  var scoreDiv=document.getElementById('quizScore');
+  var scoreText=document.getElementById('scoreText');
+  var retryBtn=document.getElementById('retryBtn');
+  var quizTitle=document.getElementById('quizTitle');
+
+  qTotal.textContent=questions.length;
+
+  function showQuestion(){
+    answered=false;
+    var q=questions[current];
+    qNum.textContent=current+1;
+    qEl.textContent=q.q;
+    fbEl.className='quiz-feedback';
+    fbEl.textContent='';
+    nextBtn.disabled=true;
+    optsEl.innerHTML='';
+    q.opts.forEach(function(opt,i){
+      var label=document.createElement('label');
+      label.className='quiz-option';
+      label.innerHTML='<span class="quiz-radio" aria-hidden="true"></span><input type="radio" name="quiz" value="'+i+'"><span>'+opt+'</span>';
+      label.addEventListener('click',function(){selectAnswer(i)});
+      label.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();selectAnswer(i);}});
+      optsEl.appendChild(label);
+    });
+    quizTitle.parentElement.style.display='';
+    qEl.style.display='';
+    optsEl.style.display='';
+    nextBtn.parentElement.style.display='';
+    scoreDiv.style.display='none';
+  }
+
+  function selectAnswer(idx){
+    if(answered)return;
+    answered=true;
+    var q=questions[current];
+    var labels=optsEl.querySelectorAll('.quiz-option');
+    labels.forEach(function(l,i){
+      l.classList.add('disabled');
+      if(i===q.ans)l.classList.add('correct');
+      if(i===idx&&idx!==q.ans)l.classList.add('incorrect');
+    });
+    if(idx===q.ans){
+      score++;
+      fbEl.className='quiz-feedback show correct-fb';
+      fbEl.textContent='✅ Correct! '+q.fb;
+    }else{
+      fbEl.className='quiz-feedback show incorrect-fb';
+      fbEl.textContent='❌ Not quite. '+q.fb;
+    }
+    nextBtn.disabled=false;
+    if(current===questions.length-1)nextBtn.textContent='See Results ★';
+  }
+
+  nextBtn.addEventListener('click',function(){
+    current++;
+    if(current<questions.length){showQuestion();}
+    else{
+      quizTitle.parentElement.style.display='none';
+      qEl.style.display='none';
+      optsEl.style.display='none';
+      fbEl.style.display='none';
+      nextBtn.parentElement.style.display='none';
+      scoreDiv.style.display='block';
+      var pct=Math.round(score/questions.length*100);
+      var msg=score+' / '+questions.length+' ('+pct+'%)';
+      if(pct===100)msg+='\n⭐ Perfect score! You are an AI Master!';
+      else if(pct>=66)msg+='\n👍 Great job! You know your stuff!';
+      else msg+='\n💪 Keep learning! Try reading the lesson again.';
+      scoreText.textContent=msg;
+      scoreText.style.whiteSpace='pre-line';
+    }
+  });
+
+  retryBtn.addEventListener('click',function(){
+    current=0;score=0;
+    nextBtn.textContent='Next Question ▶';
+    fbEl.className='quiz-feedback';
+    showQuestion();
+  });
+
+  showQuestion();
+})();
+
+/* ===== FILE UPLOAD ===== */
+(function(){
+  var zone=document.getElementById('uploadZone');
+  var input=document.getElementById('fileInput');
+  var status=document.getElementById('uploadStatus');
+
+  zone.addEventListener('click',function(){input.click()});
+  zone.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}});
+  zone.addEventListener('dragover',function(e){e.preventDefault();zone.classList.add('dragover')});
+  zone.addEventListener('dragleave',function(){zone.classList.remove('dragover')});
+  zone.addEventListener('drop',function(e){
+    e.preventDefault();zone.classList.remove('dragover');
+    handleFile(e.dataTransfer.files[0]);
+  });
+  input.addEventListener('change',function(){if(input.files[0])handleFile(input.files[0])});
+
+  function handleFile(file){
+    if(!file)return;
+    if(file.type!=='application/pdf'){
+      status.textContent='❌ Please upload a PDF file.';
+      status.style.color='var(--mc-red)';
+      return;
+    }
+    status.textContent='✅ Uploaded: '+file.name+' ('+Math.round(file.size/1024)+' KB)';
+    status.style.color='var(--mc-green)';
+  }
+})();
+
+/* ===== PDF DOWNLOAD ===== */
+document.getElementById('downloadPdf').addEventListener('click',function(){
+  var btn=this;
+  btn.textContent='⌛ Generating PDF...';
+  btn.disabled=true;
+
+  var element=document.documentElement.cloneNode(true);
+  var pdfDl=element.querySelector('.pdf-download');
+  if(pdfDl)pdfDl.style.display='none';
+  var uploadSec=element.querySelector('.upload-section');
+  if(uploadSec)uploadSec.style.display='none';
+
+  document.querySelectorAll('.section').forEach(function(s){s.classList.add('visible')});
+  document.querySelectorAll('.accordion-panel').forEach(function(p){p.classList.add('open');p.style.maxHeight='none'});
+  document.querySelectorAll('.tab-panel').forEach(function(p){p.style.display='block'});
+
+  var opt={
+    margin:[10,10,10,10],
+    filename:'How-AI-Learns.pdf',
+    image:{type:'jpeg',quality:0.95},
+    html2canvas:{scale:2,useCORS:true,scrollY:0},
+    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+    pagebreak:{mode:['avoid-all','css','legacy']}
+  };
+
+  html2pdf().set(opt).from(document.body).save().then(function(){
+    btn.textContent='📄 Download as PDF';
+    btn.disabled=false;
+  }).catch(function(){
+    btn.textContent='📄 Download as PDF';
+    btn.disabled=false;
+    alert('PDF generation failed. Please try again.');
+  });
+});
+</script>
+
+</body>
+</html>
